@@ -233,3 +233,125 @@ msgstr "Für die Mehrfachkarte oder Mitgliedschaft in deinem Warenkorb benötigs
 
 msgid "This cart is already linked to an account. Continue with this account or choose guest checkout."
 msgstr "Dieser Warenkorb ist bereits mit einem Konto verknüpft. Fahre mit diesem Konto fort oder buche als Gast."
+
+msgctxt "onepage"
+msgid "Booking"
+msgstr "Buchung"
+
+msgctxt "onepage"
+msgid "Your booking"
+msgstr "Deine Buchung"
+
+msgctxt "onepage"
+msgid "Your registration"
+msgstr "Deine Anmeldung"
+
+msgctxt "onepage"
+msgid "Change selection"
+msgstr "Auswahl ändern"
+
+msgctxt "onepage"
+msgid "Reserved for"
+msgstr "Reserviert für"
+
+msgctxt "onepage"
+msgid "Book as"
+msgstr "Du buchst"
+
+msgctxt "onepage"
+msgid "Book as a guest instead"
+msgstr "Stattdessen als Gast buchen"
+
+msgctxt "onepage"
+msgid "Guest"
+msgstr "Als Gast"
+
+msgctxt "onepage"
+msgid "Sign in"
+msgstr "Anmelden"
+
+msgctxt "onepage"
+msgid "Your details are filled in automatically."
+msgstr "Deine Daten werden automatisch eingetragen."
+
+msgctxt "onepage"
+msgid "Please hang tight, we're finalizing your registration!"
+msgstr "Einen Moment, wir schließen deine Anmeldung ab …"
+
+msgctxt "onepage"
+msgid "Multi-entry pass"
+msgstr "Mehrfachkarte"
+
+msgctxt "onepage"
+msgid "Your details"
+msgstr "Deine Angaben"
+
+msgctxt "onepage"
+msgid "Payment method"
+msgstr "Zahlungsart"
+
+msgctxt "onepage"
+msgid "Your booking needs to be approved first. We will send you an email with a payment link as soon as it is approved."
+msgstr "Deine Buchung muss zuerst freigegeben werden. Sobald das passiert ist, bekommst du eine E-Mail mit einem Link zum Bezahlen."
+
+msgctxt "onepage"
+msgid "Your registration needs to be approved first. We will send you an email as soon as it is approved."
+msgstr "Deine Anmeldung muss zuerst freigegeben werden. Wir schicken dir eine E-Mail, sobald das passiert ist."
+
+msgctxt "onepage"
+msgid "Summary"
+msgstr "Zusammenfassung"
+
+msgctxt "onepage"
+msgid "Total"
+msgstr "Gesamt"
+
+msgctxt "onepage"
+msgid "incl. taxes"
+msgstr "inkl. MwSt."
+
+msgctxt "onepage"
+msgid "Free of charge"
+msgstr "Kostenlos"
+
+msgctxt "onepage"
+msgid "Send binding request"
+msgstr "Verbindlich anfragen"
+
+msgctxt "onepage"
+msgid "Book and pay"
+msgstr "Zahlungspflichtig buchen"
+
+msgctxt "onepage"
+msgid "Register for free"
+msgstr "Kostenlos anmelden"
+
+msgctxt "onepage"
+msgid "Use the standard checkout instead"
+msgstr "Lieber die normale Kasse verwenden"
+
+msgctxt "onepage"
+msgid "Please choose whether you book as a guest or with your account."
+msgstr "Bitte wähle, ob du als Gast oder mit deinem Konto buchst."
+
+msgctxt "onepage"
+msgid "Checkout"
+msgstr "Kasse"
+
+msgid "One-page checkout"
+msgstr "Einseitige Buchung"
+
+msgid "Account choice, contact details, payment method and confirmation on a single page. Carts that need add-ons, questions, a billing address or a payment redirect automatically use the standard checkout."
+msgstr "Konto oder Gast, Angaben, Zahlungsart und Bestätigung auf einer Seite. Warenkörbe mit Zusatzprodukten, Fragen, Rechnungsanschrift oder einer Zahlung mit Weiterleitung nutzen automatisch die normale Kasse."
+
+msgid "Guest checkout without billing address"
+msgstr "Gastbuchung ohne Rechnungsanschrift"
+
+msgid "Guests only enter a billing address when the order requires one."
+msgstr "Gäste geben nur dann eine Rechnungsanschrift an, wenn die Bestellung eine braucht."
+
+msgid "Approve German small-amount invoices (up to 250 EUR)"
+msgstr "Kleinbetragsrechnungen bis 250 € freigeben"
+
+msgid "Invoices up to 250 EUR gross are issued without the recipient address (Section 33 UStDV). Larger orders always require a complete billing address."
+msgstr "Rechnungen bis 250 € brutto werden ohne Anschrift des Empfängers ausgestellt (§ 33 UStDV). Größere Bestellungen brauchen immer eine vollständige Rechnungsanschrift."

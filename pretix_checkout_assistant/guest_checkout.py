@@ -62,8 +62,12 @@ def restore_address_backup(step):
     step.__dict__['invoice_address'] = address
 
 
+GUEST_SETTING = 'checkout_assistant_guest_experiment'
+SMALL_INVOICE_SETTING = 'checkout_assistant_german_small_invoice_approved'
+
+
 def configured(event):
-    return event.settings.get('checkout_assistant_guest_experiment', as_type=bool, default=False)
+    return event.settings.get(GUEST_SETTING, as_type=bool, default=False)
 
 
 def enabled(event):
@@ -72,7 +76,7 @@ def enabled(event):
 
 def small_invoice_approved(event):
     return (event.currency == 'EUR'
-            and event.settings.get('checkout_assistant_german_small_invoice_approved', as_type=bool, default=False)
+            and event.settings.get(SMALL_INVOICE_SETTING, as_type=bool, default=False)
             and event.settings.invoice_generate in ('True', 'paid')
             and not event.settings.invoice_generate_only_business)
 

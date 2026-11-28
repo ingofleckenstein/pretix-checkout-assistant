@@ -1,10 +1,10 @@
-/* Progressive enhancement for pretix 2026.8.0. Native fields and POST stay authoritative. */
+/* Progressive enhancement for pretix 2026.8/2026.9. Native fields and POST stay authoritative. */
 (function () {
     'use strict';
     const DE = {
         choose: 'Wie möchtest du teilnehmen?', single: 'Einmal teilnehmen', pass: 'Mehrfachkarte kaufen',
         solidarity: 'Wähle deinen Beitrag', groups: 'Wähle deine Teilnahmegruppe', free: 'Deine Teilnahme',
-        summary: 'Deine Auswahl', subtotal: 'Ticketbetrag', net: 'netto', final: 'Weitere Pflichtoptionen wählst du im bestehenden Checkout. Den endgültigen Gesamtbetrag einschließlich dieser Optionen, Gebühren und Rabatte zeigt Pretix vor der verbindlichen Buchung.',
+        summary: 'Deine Auswahl', subtotal: 'Ticketbetrag', net: 'netto', final: 'Den Endpreis siehst du vor dem Abschicken noch einmal.', referral: 'Empfehlungscode eingeben',
         next: 'Weiter zur Kasse', register: 'Kostenlos anmelden', cart: 'Zum Warenkorb hinzufügen',
         additional: 'Zusätzliche Tickets hinzufügen', decrease: 'Menge reduzieren', increase: 'Menge erhöhen', quantity: 'Anzahl',
         multiple: 'Alle Ticketmengen bearbeiten', standard: 'Normale Produktauswahl verwenden',
@@ -17,7 +17,7 @@
     const EN = {
         choose: 'How would you like to join?', single: 'Attend once', pass: 'Buy a multi-entry pass',
         solidarity: 'Choose your contribution', groups: 'Choose your participation group', free: 'Your participation',
-        summary: 'Your selection', subtotal: 'Ticket subtotal', net: 'excluding tax', final: 'Choose any further required options in the existing checkout. Pretix shows the final total including these options, fees and discounts before you confirm the booking.',
+        summary: 'Your selection', subtotal: 'Ticket subtotal', net: 'excluding tax', final: 'You will see the final price again before you submit.', referral: 'Enter a referral code',
         next: 'Continue to checkout', register: 'Register for free', cart: 'Add to cart',
         additional: 'Add additional tickets', decrease: 'Reduce quantity', increase: 'Increase quantity', quantity: 'Quantity',
         multiple: 'Edit all ticket quantities', standard: 'Use standard product selection',
@@ -351,6 +351,17 @@
             while (aside.firstChild) details.append(aside.firstChild);
             voucherHeading.classList.add('sr-only'); aside.append(details);
             details.open = Boolean(aside.querySelector('input[name="voucher"]')?.value || aside.querySelector('.has-error, .errorlist, .alert-danger'));
+        }
+        // Referral code box of the SELBSTSEIN affiliate plugin: folded like the voucher box.
+        const referral = document.querySelector('aside.affiliate-event-code');
+        if (referral && !referral.querySelector('details.ca-secondary')) {
+            const details = el('details', 'ca-secondary');
+            details.append(el('summary', '', t.referral));
+            while (referral.firstChild) details.append(referral.firstChild);
+            referral.querySelector('#affiliate-code-heading')?.classList.add('sr-only');
+            details.querySelector('#affiliate-code-heading')?.classList.add('sr-only');
+            referral.append(details);
+            details.open = Boolean(details.querySelector('input[name="code"]')?.value || details.querySelector('.has-error, .errorlist, .alert-danger'));
         }
         const booked = document.getElementById('if-you-already-ordered-a-ticket');
         if (booked) {booked.textContent = t.booked;booked.closest('aside')?.classList.add('ca-secondary');}

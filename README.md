@@ -76,3 +76,32 @@ node tests/test_automatic_js.cjs
   review for the actual business and event configuration.
 * Docker packaging, operational installation and rollback instructions
   remain unfinished. No production installation is authorized by this file.
+
+
+## Einseitige Buchung (ab 0.1.0)
+
+Unter **Einstellungen → Buchungsoberfläche** gibt es den Abschnitt **Kasse**:
+
+- **Einseitige Buchung**: Konto oder Gast, Angaben, Zahlungsart und Bestätigung auf einer Seite.
+  Die Seite nutzt intern die Original-Schritte von Pretix (Kundenkonto, Mitgliedschaft, Angaben,
+  Zahlung, Bestätigung) mit denselben Prüfungen. Bestellungen entstehen über Pretix' eigenen
+  Bestätigungsschritt.
+- **Gastbuchung ohne Rechnungsanschrift** und **Kleinbetragsrechnungen bis 250 € freigeben**:
+  die bisher nur per Shell setzbaren Einstellungen `checkout_assistant_guest_experiment` und
+  `checkout_assistant_german_small_invoice_approved`.
+
+Die einseitige Buchung schaltet sich automatisch ab und die normale Kasse läuft, wenn der Warenkorb
+Zusatzprodukte, Sitzplätze, Produkt- oder Bestellfragen, eine Rechnungsanschrift, Zahlungsgebühren,
+Gutscheinzahlung oder eine andere Zahlungsart als Überweisung/Zahlung vor Ort enthält, oder wenn ein
+anderes Plugin einen eigenen Checkout-Schritt einfügt. Besucher können jederzeit über
+„Lieber die normale Kasse verwenden" wechseln.
+
+Wenn Pretix nur einen Rechnungsnamen verlangt, wird der Teilnehmername übernommen, damit niemand
+den Namen zweimal eintippt.
+
+### Tests
+
+```sh
+pip install -e . pytest pytest-django
+pytest tests/integration   # echter Checkout gegen Pretix mit SQLite
+```

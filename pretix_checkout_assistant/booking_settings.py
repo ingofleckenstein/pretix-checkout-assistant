@@ -8,7 +8,8 @@ from pretix.base.forms import SettingsForm
 from pretix.base.models import Event
 from pretix.control.views.event import EventSettingsFormView, EventSettingsViewMixin
 
-from .booking_config import validate_config, validate_event_references, load_config, SETTING
+from .booking_config import validate_config, validate_event_references, load_config, dump_config, SETTING
+from .guest_checkout import GUEST_SETTING, SMALL_INVOICE_SETTING
 
 
 class BookingSettingsForm(SettingsForm):
@@ -24,7 +25,7 @@ class BookingSettingsForm(SettingsForm):
             validate_event_references(config, self.obj)
         except (ValueError, TypeError, KeyError) as exc:
             raise ValidationError(str(exc)) from exc
-        return json.dumps(config, ensure_ascii=False, sort_keys=True)
+        return dump_config(config)
 
 
 class FriendlyBookingSettingsForm(forms.Form):
@@ -37,11 +38,24 @@ class FriendlyBookingSettingsForm(forms.Form):
     intro_en = forms.CharField(label=_('Short introduction (English)'), required=False, max_length=1000)
     intro_details = forms.BooleanField(label=_('Move the full introduction below the booking form'), required=False,
         help_text=_('Only enable after checking that all essential conditions remain visible in the short text.' ))
+    onepage = forms.BooleanField(label=_('One-page checkout'), required=False,
+        help_text=_('Account choice, contact details, payment method and confirmation on a single page. '
+                    'Carts that need add-ons, questions, a billing address or a payment redirect '
+                    'automatically use the standard checkout.'))
+    guest_experiment = forms.BooleanField(label=_('Guest checkout without billing address'), required=False,
+        help_text=_('Guests only enter a billing address when the order requires one.'))
+    small_invoice = forms.BooleanField(label=_('Approve German small-amount invoices (up to 250 EUR)'), required=False,
+        help_text=_('Invoices up to 250 EUR gross are issued without the recipient address (Section 33 UStDV). '
+                    'Larger orders always require a complete billing address.'))
 
     def __init__(self, *args, obj, **kwargs):
         self.obj = obj
         config = load_config(obj)
-        kwargs.setdefault('initial', {}).update({k: config[k] for k in ('enabled','mode','sticky','default','intro_details')})
+        kwargs.setdefault('initial', {}).update({k: config[k] for k in ('enabled','mode','sticky','default','intro_details','onepage')})
+        kwargs['initial'].update({
+            'guest_experiment': obj.settings.get(GUEST_SETTING, as_type=bool, default=False),
+            'small_invoice': obj.settings.get(SMALL_INVOICE_SETTING, as_type=bool, default=False),
+        })
         kwargs['initial'].update({'intro_de':config['intro'].get('de',''), 'intro_en':config['intro'].get('en','')})
         super().__init__(*args, **kwargs)
         selected = {o['key']:o for o in config['options']}
@@ -72,6 +86,10 @@ class FriendlyBookingSettingsForm(forms.Form):
         return [self[name] for name in ('enabled','mode','sticky','default','intro_de','intro_en','intro_details')]
 
     @property
+    def checkout_fields(self):
+        return [self[name] for name in ('onepage','guest_experiment','small_invoice')]
+
+    @property
     def product_sections(self):
         for key,label in self.references:
             yield {'title':label,'fields':[self[prefix+key] for prefix in
@@ -91,7 +109,7 @@ class FriendlyBookingSettingsForm(forms.Form):
             options.append(option)
         try:
             self.config=validate_config({'enabled':data['enabled'],'mode':data['mode'],'sticky':data['sticky'],
-                'default':data['default'],'intro_details':data['intro_details'],
+                'default':data['default'],'intro_details':data['intro_details'],'onepage':data['onepage'],
                 'intro':{'de':data['intro_de'],'en':data['intro_en']},'options':options})
             validate_event_references(self.config,self.obj)
         except (ValueError,TypeError,KeyError) as exc:
@@ -99,7 +117,9 @@ class FriendlyBookingSettingsForm(forms.Form):
         return data
 
     def save(self):
-        self.obj.settings.set(SETTING,json.dumps(self.config,ensure_ascii=False,sort_keys=True))
+        self.obj.settings.set(SETTING, dump_config(self.config))
+        self.obj.settings.set(GUEST_SETTING, bool(self.cleaned_data['guest_experiment']))
+        self.obj.settings.set(SMALL_INVOICE_SETTING, bool(self.cleaned_data['small_invoice']))
 
 
 class BookingSettingsView(EventSettingsViewMixin, EventSettingsFormView):

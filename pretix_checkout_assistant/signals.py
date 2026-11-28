@@ -17,10 +17,16 @@ from decimal import Decimal
 
 from .automatic import should_attempt
 from .account_choice import AccountChoiceAdapter
+from .onepage import OnePageStep
 from .invoice_notice import add_small_invoice_notice
 from .guest_checkout import GuestQuestionsAdapter, GuestEarlyAddressStep, GuestFinalAddressStep, configured, enabled, address_complete, small_invoice_approved
 
 logger = logging.getLogger(__name__)
+
+
+@receiver(checkout_flow_steps, dispatch_uid='checkout_assistant_onepage')
+def onepage_step(sender, **kwargs):
+    return OnePageStep
 
 
 @receiver(checkout_flow_steps, dispatch_uid='checkout_assistant_account_choice')

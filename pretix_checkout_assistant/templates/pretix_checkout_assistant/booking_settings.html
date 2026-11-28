@@ -6,6 +6,8 @@
 <p>{% trans "This changes presentation only. Existing prices, quotas, approvals and checkout rules remain authoritative. Unknown product structures use the standard layout." %}</p>
 <form method="post">{% csrf_token %}{% bootstrap_form_errors form %}
 {% for field in form.general_fields %}{% bootstrap_field field %}{% endfor %}
+<h2>{% trans "Checkout" context "onepage" %}</h2>
+{% for field in form.checkout_fields %}{% bootstrap_field field %}{% endfor %}
 <h2>{% trans "Products and variants" %}</h2>
 {% for product in form.product_sections %}
 <details class="panel panel-default"><summary class="panel-heading">{{ product.title }}</summary><div class="panel-body">

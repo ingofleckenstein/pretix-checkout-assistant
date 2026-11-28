@@ -2,6 +2,8 @@
 import json
 import re
 
+from .text_repair import repair_mojibake
+
 SETTING = 'checkout_assistant_booking_layout'
 KEY = re.compile(r'^(?:item_[1-9][0-9]*|variation_[1-9][0-9]*_[1-9][0-9]*)$')
 
@@ -9,11 +11,13 @@ KEY = re.compile(r'^(?:item_[1-9][0-9]*|variation_[1-9][0-9]*_[1-9][0-9]*)$')
 def validate_config(value):
     if isinstance(value, str):
         value = json.loads(value or '{}')
-    if not isinstance(value, dict) or set(value) - {'enabled', 'mode', 'options', 'default', 'sticky', 'intro', 'intro_details'}:
+    if not isinstance(value, dict) or set(value) - {'enabled', 'mode', 'options', 'default', 'sticky', 'intro', 'intro_details', 'onepage'}:
         raise ValueError('Unknown configuration fields')
     enabled = value.get('enabled', False)
     if type(enabled) is not bool or type(value.get('sticky', False)) is not bool:
         raise ValueError('enabled and sticky must be boolean')
+    if type(value.get('onepage', False)) is not bool:
+        raise ValueError('onepage must be boolean')
     intro = value.get('intro', {})
     if not isinstance(intro, dict) or set(intro) - {'de','en'} or any(not isinstance(t,str) or len(t)>1000 for t in intro.values()):
         raise ValueError('intro requires de/en plain text')
@@ -64,7 +68,8 @@ def validate_config(value):
         raise ValueError('Free mode requires exactly one unambiguous product')
     return {'enabled': enabled, 'mode': mode, 'options': options,
             'default': default, 'sticky': value.get('sticky', False),
-            'intro': intro, 'intro_details': value.get('intro_details', False)}
+            'intro': intro, 'intro_details': value.get('intro_details', False),
+            'onepage': value.get('onepage', False)}
 
 
 def validate_event_references(config, event):
@@ -90,4 +95,14 @@ def validate_event_references(config, event):
 
 
 def load_config(event):
-    return validate_config(event.settings.get(SETTING, default='{}'))
+    value = event.settings.get(SETTING, default='{}')
+    if isinstance(value, str):
+        value = json.loads(value or '{}')
+    # Older configurations were written through a non-UTF-8 shell and contain
+    # double-encoded umlauts ("WÃ¤hle"). Repair on read so pages never show it.
+    return validate_config(repair_mojibake(value))
+
+
+def dump_config(config):
+    # ASCII escapes survive every shell, API client and database encoding.
+    return json.dumps(config, ensure_ascii=True, sort_keys=True)
