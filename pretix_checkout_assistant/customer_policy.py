@@ -29,6 +29,7 @@ class CheckoutFacts:
     invoice_generation_enabled: bool
     backwards_navigation: bool
     previous_form_error: bool
+    addressless: bool = False
 
 
 def customer_checkout_action(facts: CheckoutFacts) -> CheckoutAction:
@@ -43,13 +44,15 @@ def customer_checkout_action(facts: CheckoutFacts) -> CheckoutAction:
         return CheckoutAction.SHOW_FORM
     if facts.customer_mode != "login" or facts.existing_invoice_data:
         return CheckoutAction.SHOW_FORM
-    if facts.position_count != 1 or len(facts.invoice_profiles) != 1:
+    if facts.position_count != 1 or (not facts.addressless and len(facts.invoice_profiles) != 1):
         return CheckoutAction.SHOW_FORM
     if (facts.individual_questions_exist is not False or facts.other_input_required is not False
             or facts.valid_customer_email is not True or facts.complete_customer_name is not True
             or facts.invoice_generation_enabled is not True or facts.backwards_navigation is not False
             or facts.previous_form_error is not False):
         return CheckoutAction.SHOW_FORM
+    if facts.addressless:
+        return CheckoutAction.APPLY_AND_VALIDATE
     address = facts.invoice_profiles[0]
     if not isinstance(address, dict):
         return CheckoutAction.SHOW_FORM

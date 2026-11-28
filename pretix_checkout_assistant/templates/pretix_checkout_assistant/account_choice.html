@@ -1,0 +1,47 @@
+{% extends "pretixpresale/event/checkout_base.html" %}
+{% load i18n static eventurl %}
+{% block inner %}
+    <link rel="stylesheet" href="{% static 'pretix_checkout_assistant/account_choice.css' %}">
+    <section class="ca-account" aria-labelledby="ca-account-title">
+        <h3 id="ca-account-title">{% trans "How would you like to continue?" %}</h3>
+        <p class="ca-account-intro">{% if guest_allowed %}{% trans "Use your Selbstsein account or continue without an account." %}{% else %}{% trans "Continue with your Selbstsein account." %}{% endif %}</p>
+        {% if customer %}
+            {# Compatibility fallback for a cart tied to a different customer. #}
+            <form method="post" class="ca-account-fallback">
+                {% csrf_token %}
+                <p>{% trans "This cart is already linked to an account. Continue with this account or choose guest checkout." %}</p>
+                <button class="btn btn-primary btn-lg" type="submit" name="customer_mode" value="login">{% trans "Continue" %}</button>
+                {% if guest_allowed %}<button class="btn btn-default btn-lg" type="submit" name="customer_mode" value="guest">{% trans "Guest – without an account" %}</button>{% endif %}
+            </form>
+        {% else %}
+            <div class="ca-account-grid">
+                <form method="post" id="customer_login" class="ca-account-option">
+                    {% csrf_token %}
+                    <input type="hidden" name="customer_mode" value="login">
+                    <input type="hidden" name="login-sso-data" id="login_sso_data">
+                    <div class="alert alert-danger hidden" role="alert"></div>
+                    {% for provider in request.organizer.sso_providers.all %}
+                        {% if provider.is_active %}
+                            <a href="{% eventurl request.organizer 'presale:organizer.customer.login' provider=provider.pk %}?next={% if request.domain_mode == 'event' or request.domain_mode == 'organizer_alternative' %}{{ request.scheme }}://{{ request.get_host }}{% endif %}{{ request.get_full_path|urlencode }}" class="btn btn-primary btn-lg btn-block ca-account-button" data-open-in-popup-window>
+                                <span class="fa fa-user" aria-hidden="true"></span> {% trans "Selbstsein account" %}
+                            </a>
+                        {% endif %}
+                    {% endfor %}
+                    <p class="ca-account-hint">{% trans "Sign in and keep your bookings in one place." %}</p>
+                </form>
+                {% if guest_allowed %}
+                    <form method="post" class="ca-account-option">
+                        {% csrf_token %}
+                        <button class="btn btn-default btn-lg btn-block ca-account-button" type="submit" name="customer_mode" value="guest">
+                            <span class="fa fa-arrow-right" aria-hidden="true"></span> {% trans "Guest – without an account" %}
+                        </button>
+                        <p class="ca-account-hint">{% trans "No registration. You will receive your order link by email." %}</p>
+                    </form>
+                {% else %}
+                    <p class="ca-account-required" role="note">{% trans "An account is needed for the pass or membership in your cart." %}</p>
+                {% endif %}
+            </div>
+        {% endif %}
+        <a class="ca-account-back" href="{{ prev_url }}"><span aria-hidden="true">← </span>{% trans "Go back" %}</a>
+    </section>
+{% endblock %}

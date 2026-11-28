@@ -1,0 +1,16 @@
+{% extends "pretixcontrol/event/settings_base.html" %}
+{% load i18n bootstrap3 %}
+{% block title %}{% trans "Booking layout" %}{% endblock %}
+{% block inside %}
+<h1>{% trans "Booking layout" %}</h1>
+<p>{% trans "This changes presentation only. Existing prices, quotas, approvals and checkout rules remain authoritative. Unknown product structures use the standard layout." %}</p>
+<form method="post">{% csrf_token %}{% bootstrap_form_errors form %}
+{% for field in form.general_fields %}{% bootstrap_field field %}{% endfor %}
+<h2>{% trans "Products and variants" %}</h2>
+{% for product in form.product_sections %}
+<details class="panel panel-default"><summary class="panel-heading">{{ product.title }}</summary><div class="panel-body">
+{% for field in product.fields %}{% bootstrap_field field %}{% endfor %}
+</div></details>
+{% endfor %}
+<button class="btn btn-primary" type="submit">{% trans "Save" %}</button></form>
+{% endblock %}

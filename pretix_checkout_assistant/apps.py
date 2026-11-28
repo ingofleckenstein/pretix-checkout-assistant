@@ -4,15 +4,16 @@ from django.utils.translation import gettext_lazy as _
 
 class CheckoutAssistantApp(AppConfig):
     name = "pretix_checkout_assistant"
-    verbose_name = _("Checkout Assistant (experimental)")
+    verbose_name = _("Selbstsein Booking Assistant")
 
     class PretixPluginMeta:
-        name = _("Checkout Assistant (experimental)")
+        name = _("Selbstsein Booking Assistant")
         author = "Spotstone UG"
-        version = "0.0.1.dev0"
+        version = "0.0.5.dev0"
         visible = True
         category = "FEATURE"
-        description = _("Experimental customer checkout integration; not production-ready.")
+        description = _("Clear ticket selection and a direct checkout with a Selbstsein account or as a guest.")
 
     def ready(self):
         from . import signals  # noqa: F401
+        from . import booking_signals  # noqa: F401

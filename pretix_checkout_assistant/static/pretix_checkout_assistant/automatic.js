@@ -1,5 +1,24 @@
 /* Experimental. Pretix's own POST performs the server-side validation. */
 window.addEventListener('load', function () {
+    const warningScript = document.querySelector('script[data-order-address-warning]');
+    if (warningScript) {
+        const fields = document.querySelector('.form-order-change');
+        const form = fields && fields.closest('form');
+        if (form) {
+            const warning = document.createElement('div');
+            warning.className = 'alert alert-warning';
+            warning.setAttribute('role', 'alert');
+            warning.textContent = warningScript.dataset.orderAddressWarning;
+            form.parentNode.insertBefore(warning, form);
+        }
+    }
+    const assistantScript = document.querySelector('script[data-checkout-assistant]');
+    if (assistantScript && assistantScript.dataset.checkoutAssistant === 'addressless') {
+        const form = document.querySelector('form.form-horizontal[method="post"]');
+        if (form && !form.querySelector('.has-error') && form.checkValidity() &&
+                typeof form.requestSubmit === 'function') form.requestSubmit();
+        return;
+    }
     const invoice = document.querySelector('#invoice');
     const form = invoice && invoice.closest('form');
     const source = document.querySelector('#addresses_json');

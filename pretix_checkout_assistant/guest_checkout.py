@@ -1,5 +1,5 @@
 """Experimental guest address steps. Disabled by default, not production-ready."""
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
 from django.utils.functional import cached_property
@@ -12,6 +12,7 @@ from pretix.presale.views import CartMixin
 from pretix.presale.views.cart import get_or_create_cart_id
 from pretix.helpers.http import redirect_to_url
 from django_scopes import scopes_disabled
+from .fee_limits import early_limit
 
 
 # Keep the copy only in the current cart session. pretix removes the original
@@ -61,20 +62,72 @@ def restore_address_backup(step):
     step.__dict__['invoice_address'] = address
 
 
-def enabled(event):
+def configured(event):
     return event.settings.get('checkout_assistant_guest_experiment', as_type=bool, default=False)
+
+
+def enabled(event):
+    return configured(event)
 
 
 def small_invoice_approved(event):
     return (event.currency == 'EUR'
             and event.settings.get('checkout_assistant_german_small_invoice_approved', as_type=bool, default=False)
-            and event.settings.invoice_generate == 'True'
+            and event.settings.invoice_generate in ('True', 'paid')
             and not event.settings.invoice_generate_only_business)
 
 
 def address_complete(address):
     return bool(address and address.pk and address.street and address.zipcode and address.city
                 and address.country and (address.name or address.company))
+
+
+def address_is_name_only(address):
+    """Accept pretix's saved name, but never discard other invoice information."""
+    if not address or not address.pk or not address.name or address.is_business:
+        return False
+    fields = ('company', 'street', 'zipcode', 'city', 'country', 'country_old', 'state', 'vat_id', 'vat_id_validated',
+              'custom_field', 'internal_reference', 'beneficiary', 'transmission_info')
+    return (not any(getattr(address, field, None) for field in fields)
+            and address.transmission_type in ('', None, 'email'))
+
+
+class GuestQuestionsAdapter(CartMixin, TemplateFlowStep):
+    """Select the guest form for this request without changing event settings."""
+    priority = 49
+    identifier = 'checkout_assistant_guest_questions_adapter'
+
+    def is_applicable(self, request):
+        self.request = request
+        mode = self.cart_session.get('customer_mode', 'guest')
+        addressless_customer = False
+        if enabled(self.event) and mode == 'login' and self.cart_session.get('customer') and self.cart_customer:
+            # Do not remove an address already entered in the current cart.
+            # A final order check remains necessary after payment fees.
+            session = self.cart_session
+            try:
+                addressless_customer = (
+                    session.get('customer') == self.cart_customer.pk
+                    and (not session.get('invoice_address') or address_is_name_only(self.invoice_address))
+                    and not any(k.startswith('invoice-address-') for k in session.get('widget_data', {}))
+                    and small_invoice_approved(self.event)
+                    and request.sales_channel.identifier in self.event.settings.invoice_generate_sales_channels
+                    and bool(self.positions)
+                    and not any(p.item.tax_rule and (p.item.tax_rule.eu_reverse_charge or p.item.tax_rule.custom_rules)
+                                for p in self.positions)
+                    and Decimal('0') < Decimal(self.get_cart(payments=[])['total']) <= early_limit(self.event)
+                )
+            except (KeyError, ValueError, TypeError, InvalidOperation, TaxRule.SaleNotAllowed):
+                addressless_customer = False
+        if enabled(self.event) and (mode == 'guest' or addressless_customer):
+            if addressless_customer:
+                request._checkout_assistant_addressless_customer = True
+            for step in getattr(request, '_checkout_flow', ()):
+                if step.identifier in ('questions', 'confirm'):
+                    step.__dict__['address_asked'] = False
+                    if step.identifier == 'questions' and addressless_customer:
+                        step._checkout_assistant_addressless = True
+        return False
 
 
 class RequiredAddressForm(InvoiceAddressForm):
@@ -98,10 +151,9 @@ class GuestAddressStep(CartMixin, TemplateFlowStep):
 
     def is_applicable(self, request):
         self.request = request
-        if not enabled(self.event) or self.cart_customer:
+        if not enabled(self.event) or (self.cart_customer and not getattr(request, '_checkout_assistant_addressless_customer', False)):
             return False
-        if not self.event.settings.invoice_address_asked:
-            restore_address_backup(self)
+        restore_address_backup(self)
         match = getattr(request, 'resolver_match', None)
         editing = (match and match.kwargs.get('step') == self.identifier
                    and request.GET.get('edit_invoice') == '1')
@@ -118,7 +170,7 @@ class GuestAddressStep(CartMixin, TemplateFlowStep):
             return True
         try:
             cart = self.get_cart(payments=None if self.final else [])
-            return Decimal(cart['total']) > (Decimal('250.00') if self.final else Decimal('200.00'))
+            return Decimal(cart['total']) > (Decimal('250.00') if self.final else early_limit(self.event))
         except (KeyError, ValueError, TypeError, TaxRule.SaleNotAllowed):
             return True
 
@@ -130,7 +182,8 @@ class GuestAddressStep(CartMixin, TemplateFlowStep):
     def form(self):
         return RequiredAddressForm(data=self.request.POST if self.request.method == 'POST' else None,
                                    event=self.event, request=self.request,
-                                   instance=self.invoice_address, validate_vat_id=True)
+                                   instance=self.invoice_address, validate_vat_id=True,
+                                   allow_save=bool(self.cart_customer))
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
@@ -152,6 +205,14 @@ class GuestAddressStep(CartMixin, TemplateFlowStep):
             return self.render()
         self.cart_session['invoice_address'] = address.pk
         save_address_backup(self.cart_session, address)
+        if self.cart_customer and self.form.cleaned_data.get('save'):
+            import copy
+            saved = InvoiceAddress(customer=self.cart_customer)
+            for field in InvoiceAddress._meta.fields:
+                if field.name not in ('order', 'customer', 'last_modified', 'pk', 'id'):
+                    setattr(saved, field.name, copy.deepcopy(getattr(address, field.name)))
+            saved.save()
+            self.cart_session['saved_invoice_address'] = saved.pk
         return redirect_to_url(self.get_next_url(request))
 
 

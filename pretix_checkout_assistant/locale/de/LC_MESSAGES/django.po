@@ -1,15 +1,72 @@
+
 msgid ""
 msgstr ""
-"Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
+"Project-Id-Version: PROJECT VERSION\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-11-06 06:06+0100\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
+"Language-Team: de <LL@li.org>\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.18.0\n"
+
+msgid "Booking layout"
+msgstr "Buchungsoberfläche"
+
+msgid "Booking layout configuration (JSON)"
+msgstr "Konfiguration der Buchungsoberfläche (JSON)"
+
+msgid ""
+"Disabled by default. Explicitly assign products and review eligibility "
+"notices before enabling."
+msgstr ""
+"Standardmäßig ausgeschaltet. Ordne die Produkte ausdrücklich zu und prüfe"
+" die Teilnahmebedingungen vor dem Einschalten."
+
+msgid ""
+"This changes presentation only. Existing prices, quotas, approvals and "
+"checkout rules remain authoritative. Unknown product structures use the "
+"standard layout."
+msgstr ""
+"Dies ändert nur die Darstellung. Bestehende Preise, Kontingente, "
+"Freigaben und Buchungsregeln bleiben maßgeblich. Unbekannte "
+"Produktstrukturen verwenden die Standarddarstellung."
+
+msgid "Available product references"
+msgstr "Verfügbare Produktzuordnungen"
+
+msgid ""
+"Example configuration; replace all references with products from this "
+"event."
+msgstr ""
+"Beispielkonfiguration: Ersetze alle Zuordnungen durch Produkte dieser "
+"Veranstaltung."
+
+msgid ""
+"Checkout Assistant: Direct redirection to checkout after adding a product"
+" is disabled for this event. Enable it for a more direct checkout "
+"experience."
+msgstr ""
+"Checkout-Assistent: Die direkte Weiterleitung zum Checkout nach dem "
+"Hinzufügen eines Produkts ist für diese Veranstaltung deaktiviert. "
+"Aktiviere sie für einen direkteren Bestellablauf."
+
+msgid "Open event settings"
+msgstr "Veranstaltungseinstellungen öffnen"
 
 msgid "A complete billing address is required for this order."
 msgstr "Für diese Bestellung benötigen wir eine vollständige Rechnungsanschrift."
 
-msgid "A complete billing address is required for this order. Please check your information."
-msgstr "Für diese Bestellung ist eine vollständige Rechnungsanschrift erforderlich. Bitte überprüfen Sie Ihre Angaben."
+msgid ""
+"A complete billing address is required for this order. Please check your "
+"information."
+msgstr ""
+"Für diese Bestellung ist eine vollständige Rechnungsanschrift "
+"erforderlich. Bitte überprüfen Sie Ihre Angaben."
 
 msgid "Billing address"
 msgstr "Rechnungsanschrift"
@@ -34,8 +91,145 @@ msgstr ""
 "Kleinbetragsrechnung gemäß § 33 UStDV.\n"
 "Eine Rechnungsanschrift des Empfängers ist hierfür nicht erforderlich."
 
-msgid "Checkout Assistant (experimental)"
-msgstr "Checkout-Assistent (experimentell)"
+msgid "Checkout Assistant (live test)"
+msgstr "Checkout-Assistent (Live-Test)"
 
-msgid "Experimental customer checkout integration; not production-ready."
-msgstr "Experimentelle Checkout-Integration; noch nicht für den Produktivbetrieb geeignet."
+msgid "Checkout integration in live testing; production release is pending."
+msgstr "Checkout-Integration im Live-Test; die Produktionsfreigabe steht noch aus."
+
+msgid ""
+"This change requires a complete billing address. Add the billing address "
+"to the order before confirming the change."
+msgstr ""
+"Für diese Änderung wird eine vollständige Rechnungsanschrift benötigt. "
+"Bitte ergänzen Sie die Rechnungsanschrift in der Bestellung, bevor Sie "
+"die Änderung bestätigen."
+
+msgid "Invoice generation failed"
+msgstr "Rechnungserstellung fehlgeschlagen"
+
+#, python-brace-format
+msgid ""
+"Invoice generation failed for order {order.code}. Check the order and "
+"create the invoice."
+msgstr ""
+"Die Rechnung für Bestellung {order.code} konnte nicht erstellt werden. "
+"Bitte prüfen Sie die Bestellung und erstellen Sie die Rechnung."
+
+msgid ""
+"If you change this order and its total exceeds 250 EUR, a complete "
+"billing address may be required. Please add a billing address before "
+"changing the order."
+msgstr ""
+"Wenn Sie diese Bestellung ändern und der Gesamtbetrag 250 € übersteigt, "
+"kann eine vollständige Rechnungsanschrift erforderlich sein. Bitte "
+"hinterlegen Sie vor der Änderung eine Rechnungsanschrift."
+
+msgid "Enable the new booking layout"
+msgstr "Neue Buchungsoberfläche einschalten"
+
+msgid "Booking model"
+msgstr "Buchungsmodell"
+
+msgid "Standard product selection"
+msgstr "Normale Produktauswahl"
+
+msgid "Free participation"
+msgstr "Kostenlose Teilnahme"
+
+msgid "Solidarity prices"
+msgstr "Solidarische Preise"
+
+msgid "Participation groups"
+msgstr "Teilnahmegruppen"
+
+msgid "Show a mobile booking bar"
+msgstr "Mobile Buchungsleiste anzeigen"
+
+msgid "Preselected ticket"
+msgstr "Vorausgewähltes Ticket"
+
+msgid "No preselection"
+msgstr "Keine Vorauswahl"
+
+msgid "Short introduction (German)"
+msgstr "Kurze Einleitung (Deutsch)"
+
+msgid "Short introduction (English)"
+msgstr "Kurze Einleitung (Englisch)"
+
+msgid "Move the full introduction below the booking form"
+msgstr "Ausführliche Einleitung unter das Buchungsformular verschieben"
+
+msgid ""
+"Only enable after checking that all essential conditions remain visible "
+"in the short text."
+msgstr ""
+"Nur einschalten, wenn alle entscheidungsrelevanten Bedingungen im "
+"Kurztext sichtbar bleiben."
+
+msgid "Display as"
+msgstr "Darstellen als"
+
+msgid "Keep in standard layout"
+msgstr "In der normalen Produktauswahl belassen"
+
+msgid "Participation ticket"
+msgstr "Teilnahmeticket"
+
+msgid "Multi-entry pass"
+msgstr "Mehrfachkarte"
+
+msgid "Confirmed number of visits"
+msgstr "Bestätigte Anzahl an Teilnahmen"
+
+msgid "Short explanation"
+msgstr "Kurze Erklärung"
+
+msgid "Essential conditions"
+msgstr "Wesentliche Bedingungen"
+
+msgid "Put the full product description in an expandable section"
+msgstr "Vollständige Produktbeschreibung aufklappbar anzeigen"
+
+msgid "Keep approvals and other essential conditions visible above."
+msgstr ""
+"Freigaben und andere wesentliche Bedingungen müssen darüber sichtbar "
+"bleiben."
+
+msgid "Products and variants"
+msgstr "Produkte und Varianten"
+
+
+msgid "Selbstsein Booking Assistant"
+msgstr "Selbstsein Buchungsassistent"
+
+msgid "Clear ticket selection and a direct checkout with a Selbstsein account or as a guest."
+msgstr "Übersichtliche Ticketauswahl und direkte Buchung mit Selbstsein-Konto oder als Gast."
+
+msgid "How would you like to continue?"
+msgstr "Wie möchtest du fortfahren?"
+
+msgid "Use your Selbstsein account or continue without an account."
+msgstr "Mit deinem Selbstsein-Konto oder direkt ohne Konto."
+
+msgid "Continue with your Selbstsein account."
+msgstr "Weiter mit deinem Selbstsein-Konto."
+
+msgid "Selbstsein account"
+msgstr "Selbstsein-Konto"
+
+msgid "Guest – without an account"
+msgstr "Gast – ohne Konto"
+
+msgid "Sign in and keep your bookings in one place."
+msgstr "Melde dich an und behalte deine Buchungen an einem Ort im Blick."
+
+msgid "No registration. You will receive your order link by email."
+msgstr "Ohne Registrierung. Deinen Bestelllink erhältst du per E-Mail."
+
+msgid "An account is needed for the pass or membership in your cart."
+msgstr "Für die Mehrfachkarte oder Mitgliedschaft in deinem Warenkorb benötigst du ein Konto."
+
+msgid "This cart is already linked to an account. Continue with this account or choose guest checkout."
+msgstr "Dieser Warenkorb ist bereits mit einem Konto verknüpft. Fahre mit diesem Konto fort oder buche als Gast."
