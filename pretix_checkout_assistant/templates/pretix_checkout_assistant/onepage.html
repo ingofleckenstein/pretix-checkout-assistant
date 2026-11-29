@@ -127,8 +127,9 @@
                     <label class="ca-op-payment">
                         <input type="radio" name="payment" value="{{ p.provider.identifier }}" required
                                {% if selected_payment == p.provider.identifier %}checked{% endif %}>
-                        <span class="ca-op-payment-body">
-                            <strong>{{ p.provider.public_name }}</strong>
+                        <span class="ca-op-payment-body" data-ca-total="{{ p.total|money:request.event.currency }}"{% if giftcard_payments %} data-ca-remaining="{{ remaining|add:p.fee|money:request.event.currency }}"{% endif %}>
+                            <strong>{{ p.provider.public_name }}{% if show_fees %} – {{ p.total|money:request.event.currency }}{% endif %}</strong>
+                            {% if p.fee %}<span class="ca-op-fee">{% blocktrans trimmed with fee=p.fee|money:request.event.currency context "onepage" %}incl. {{ fee }} surcharge{% endblocktrans %}</span>{% endif %}
                             {% if p.form %}<span class="ca-op-payment-info">{{ p.form }}</span>{% endif %}
                         </span>
                     </label>
@@ -165,10 +166,10 @@
 
         <section class="ca-op-final" aria-label="{% trans "Summary" context "onepage" %}">
             <p class="ca-op-total">
-                {% if cart.total > 0 %}
-                    {% trans "Total" context "onepage" %}: <strong>{{ cart.total|money:request.event.currency }}</strong>
+                {% if display_total > 0 %}
+                    {% trans "Total" context "onepage" %}: <strong data-ca-total-target>{{ display_total|money:request.event.currency }}</strong>
                     {% if not request.event.settings.display_net_prices %}<small>{% trans "incl. taxes" context "onepage" %}</small>{% endif %}
-                    {% if giftcard_payments %}<span class="ca-op-remaining">{% trans "Still to pay" context "onepage" %}: <strong>{{ remaining|money:request.event.currency }}</strong></span>{% endif %}
+                    {% if giftcard_payments %}<span class="ca-op-remaining">{% trans "Still to pay" context "onepage" %}: <strong data-ca-remaining-target>{{ display_remaining|money:request.event.currency }}</strong></span>{% endif %}
                 {% else %}
                     <strong>{% trans "Free of charge" context "onepage" %}</strong>
                 {% endif %}
@@ -176,7 +177,7 @@
             <button class="btn btn-primary btn-lg btn-block ca-op-submit" type="submit">
                 {% if require_approval %}
                     {% trans "Send binding request" context "onepage" %}
-                {% elif cart.total > 0 %}
+                {% elif display_total > 0 %}
                     {% trans "Book and pay" context "onepage" %}
                 {% else %}
                     {% trans "Register for free" context "onepage" %}

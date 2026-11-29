@@ -379,3 +379,11 @@ msgstr "Noch zu zahlen"
 msgctxt "onepage"
 msgid "The code could not be redeemed."
 msgstr "Der Code konnte nicht eingelöst werden."
+
+msgctxt "onepage"
+msgid "incl. %(fee)s surcharge"
+msgstr "inkl. %(fee)s Aufschlag"
+
+msgctxt "onepage"
+msgid "The price has changed. Please check the new total and submit again."
+msgstr "Der Preis hat sich geändert. Bitte prüfe den neuen Gesamtbetrag und schick die Buchung noch einmal ab."

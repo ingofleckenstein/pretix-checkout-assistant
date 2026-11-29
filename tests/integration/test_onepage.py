@@ -399,3 +399,94 @@ def test_real_config_address_asked_with_small_invoice_and_giftcards(client, orga
         order = event.orders.get()
         assert order.invoice_address.name == 'Klein Betrag'
         assert not order.invoice_address.street
+
+
+def _cash_surcharge(event):
+    event.settings.payment_manual__fee_percent = '10.00'
+    event.settings.payment_manual__fee_reverse_calc = False
+
+
+def test_cash_surcharge_shows_prices_and_books(client, paid_event):
+    event, item = paid_event
+    _cash_surcharge(event)
+    base, response = add_to_cart(client, event, item)
+    assert landed(response).endswith(f'/checkout/{STEP}/')
+    html = response.content.decode()
+    assert '22.00' in html or '22,00' in html
+    with scopes_disabled():
+        from pretix.base.models import CartPosition
+        cp = CartPosition.objects.get(event=event)
+    client.post(onepage_url(base), {f'{cp.pk}-attendee_name_parts_0': 'Bar Zahler', 'email': 'bar@example.org',
+                                    'payment': 'manual'}, follow=True)
+    with scopes_disabled():
+        order = event.orders.get()
+        assert order.total == 22
+        assert order.fees.get().value == 2
+        assert order.payments.get().amount == 22
+
+
+def test_cash_surcharge_not_applied_to_bank_transfer(client, paid_event):
+    event, item = paid_event
+    _cash_surcharge(event)
+    base, _ = add_to_cart(client, event, item)
+    with scopes_disabled():
+        from pretix.base.models import CartPosition
+        cp = CartPosition.objects.get(event=event)
+    client.post(onepage_url(base), {f'{cp.pk}-attendee_name_parts_0': 'Ueber Weiser', 'email': 'u@example.org',
+                                    'payment': 'banktransfer'}, follow=True)
+    with scopes_disabled():
+        order = event.orders.get()
+        assert order.total == 20
+        assert not order.fees.exists()
+
+
+def test_switching_from_cash_back_to_transfer(client, paid_event):
+    event, item = paid_event
+    _cash_surcharge(event)
+    base, _ = add_to_cart(client, event, item)
+    with scopes_disabled():
+        from pretix.base.models import CartPosition
+        cp = CartPosition.objects.get(event=event)
+    # first attempt with cash but missing email -> stays on page with cash selected
+    client.post(onepage_url(base), {f'{cp.pk}-attendee_name_parts_0': 'A B', 'payment': 'manual'})
+    client.post(onepage_url(base), {f'{cp.pk}-attendee_name_parts_0': 'A B', 'email': 'ab@example.org',
+                                    'payment': 'banktransfer'}, follow=True)
+    with scopes_disabled():
+        order = event.orders.get()
+        assert order.total == 20
+        assert order.payments.get().provider == 'banktransfer'
+
+
+def test_price_change_between_view_and_submit(client, paid_event):
+    event, item = paid_event
+    base, _ = add_to_cart(client, event, item)
+    with scopes_disabled():
+        from pretix.base.models import CartPosition
+        cp = CartPosition.objects.get(event=event)
+        CartPosition.objects.filter(pk=cp.pk).update(price=25)
+    response = client.post(onepage_url(base), {f'{cp.pk}-attendee_name_parts_0': 'A B', 'email': 'ab@example.org',
+                                               'payment': 'banktransfer'}, follow=True)
+    with scopes_disabled():
+        assert not event.orders.exists()
+    assert 'alert-danger' in response.content.decode()
+
+
+def test_giftcard_plus_cash_surcharge_on_remainder(client, organizer, paid_event):
+    event, item = paid_event
+    _cash_surcharge(event)
+    _enable_giftcards(event)
+    card = _giftcard(organizer, '5.00')
+    base, _ = add_to_cart(client, event, item)
+    with scopes_disabled():
+        from pretix.base.models import CartPosition
+        cp = CartPosition.objects.get(event=event)
+    details = {f'{cp.pk}-attendee_name_parts_0': 'Mix Zahler', 'email': 'mix@example.org'}
+    response = client.post(onepage_url(base), {'ca_action': 'giftcard', 'payment': 'giftcard',
+                                               'payment_giftcard-code': card.secret, **details}, follow=True)
+    html = response.content.decode()
+    shown = [p for p in response.context['providers'] if p['provider'].identifier == 'manual'][0]
+    client.post(onepage_url(base), {**details, 'payment': 'manual'}, follow=True)
+    with scopes_disabled():
+        order = event.orders.get()
+        assert order.total == shown['total'], (order.total, shown['total'])
+        assert order.payments.get(provider='manual').amount == order.total - 5

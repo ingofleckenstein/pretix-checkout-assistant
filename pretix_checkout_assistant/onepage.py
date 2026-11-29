@@ -12,6 +12,7 @@ runs unchanged. A payment provider that redirects to an external page hands
 the visitor over to the standard checkout as well.
 """
 import logging
+from decimal import Decimal
 
 from django.contrib import messages
 from django.http import HttpResponseRedirect
@@ -25,6 +26,7 @@ from .booking_config import load_config
 logger = logging.getLogger(__name__)
 
 HANDOFF_KEY = 'checkout_assistant_onepage_handoff'
+BASE_TOTAL_KEY = 'checkout_assistant_onepage_base_total'
 GUEST_CHOSEN_KEY = 'checkout_assistant_onepage_guest'
 
 # Native steps whose forms this page renders. Plugin adapters of this package
@@ -129,8 +131,11 @@ class OnePageStep(ConfirmStep):
                 provider = entry['provider']
                 if provider.identifier == GIFTCARD_PROVIDER:
                     continue
-                if (provider.identifier not in INLINE_PROVIDERS or entry['fee']
-                        or provider.multi_use_supported):
+                # Fees (e.g. a surcharge for cash on site) are fine: every
+                # option shows its own final price on this page.
+                if provider.identifier not in INLINE_PROVIDERS or provider.multi_use_supported:
+                    return False
+                if entry['fee'] < 0:
                     return False
             if not any(e['provider'].identifier != GIFTCARD_PROVIDER for e in providers):
                 return False
@@ -224,7 +229,29 @@ class OnePageStep(ConfirmStep):
             if not selected and payment.single_use_payment:
                 selected = payment.single_use_payment['provider']
             ctx['selected_payment'] = selected or ''
+            base = payment._total_order_value
+            self.cart_session[BASE_TOTAL_KEY] = str(base)
+            if applied:
+                # With credit applied, pretix charges a surcharge only on the
+                # remainder. Show exactly that.
+                rest = ctx['remaining']
+                options = []
+                for entry in ctx['providers']:
+                    fee = entry['provider'].calculate_fee(rest) if rest > 0 else Decimal('0.00')
+                    options.append(dict(entry, fee=fee, total=base + fee))
+                ctx['providers'] = options
+            ctx['base_total'] = base
+            ctx['show_fees'] = any(e['fee'] for e in ctx['providers'])
+            chosen = next((e for e in ctx['providers'] if e['provider'].identifier == ctx['selected_payment']), None)
+            if ctx.get('remaining', 1) > 0 and chosen is not None:
+                ctx['display_total'] = chosen['total']
+                ctx['display_remaining'] = ctx['remaining'] + chosen['fee']
+            else:
+                ctx['display_total'] = base
+                ctx['display_remaining'] = ctx.get('remaining', 0)
         ctx['needs_payment_choice'] = bool(ctx['providers']) and ctx.get('remaining', 1) > 0
+        if 'display_total' not in ctx:
+            ctx['display_total'] = ctx['cart']['total']
         ctx['standard_url'] = self.get_step_url(request) + '?ca_standard=1'
         ctx['login_next'] = self._login_next()
         return ctx
@@ -352,6 +379,10 @@ class OnePageStep(ConfirmStep):
 
         payment = self._step('payment')
         if payment is not None and payment.is_applicable(request):
+            if str(payment._total_order_value) != self.cart_session.get(BASE_TOTAL_KEY):
+                messages.error(request, pgettext_lazy(
+                    'onepage', 'The price has changed. Please check the new total and submit again.'))
+                return self._failed()
             response = payment.post(request)
             if not isinstance(response, HttpResponseRedirect):
                 return self._failed()
@@ -368,6 +399,12 @@ class OnePageStep(ConfirmStep):
                 break
             if step.is_applicable(request) and not step.is_completed(request, warn=True):
                 return self._failed()
+
+        if payment is not None and payment.is_applicable(request):
+            # The page lists the final price of every payment option and the
+            # chosen one is shown above the button, so the total including a
+            # payment surcharge is the price the visitor confirmed.
+            self.cart_session['shown_total'] = str(self.get_cart()['total'])
 
         # pretix's own confirmation: checks confirm messages, compares the
         # total shown on this page and creates the order asynchronously.

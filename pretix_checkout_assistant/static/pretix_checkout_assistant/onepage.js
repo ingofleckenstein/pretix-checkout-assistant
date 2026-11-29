@@ -26,3 +26,21 @@
         });
     }, true);
 })();
+
+/* One-page checkout: the total above the button follows the chosen payment method. */
+(function () {
+    'use strict';
+    function update() {
+        const chosen = document.querySelector('.ca-op-payment input[name="payment"]:checked');
+        if (!chosen) return;
+        const body = chosen.closest('.ca-op-payment').querySelector('[data-ca-total]');
+        const total = document.querySelector('[data-ca-total-target]');
+        const remaining = document.querySelector('[data-ca-remaining-target]');
+        if (body && total) total.textContent = body.getAttribute('data-ca-total');
+        if (body && remaining && body.hasAttribute('data-ca-remaining')) remaining.textContent = body.getAttribute('data-ca-remaining');
+    }
+    document.addEventListener('change', function (event) {
+        if (event.target && event.target.name === 'payment' && event.target.closest('.ca-op-payment')) update();
+    });
+    document.addEventListener('DOMContentLoaded', update);
+})();
