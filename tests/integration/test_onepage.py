@@ -279,3 +279,123 @@ def test_settings_page_saves_onepage_and_invoice_options(client, organizer, paid
     event.settings.flush()
     assert event.settings.get('checkout_assistant_guest_experiment', as_type=bool) is True
     assert event.settings.get('checkout_assistant_german_small_invoice_approved', as_type=bool) is False
+
+
+def _giftcard(organizer, value):
+    from decimal import Decimal
+    card = organizer.issued_gift_cards.create(currency='EUR', conditions='SELBSTSEIN Dankeschön-Guthaben')
+    card.transactions.create(value=Decimal(value), acceptor=organizer, text='Dankeschön-Guthaben')
+    return card
+
+
+def _enable_giftcards(event):
+    event.settings.payment_giftcard__enabled = True
+
+
+def test_giftcard_provider_keeps_onepage_and_small_invoice(client, organizer, paid_event):
+    from decimal import Decimal
+    from pretix_checkout_assistant.fee_limits import early_limit
+    event, item = paid_event
+    _enable_giftcards(event)
+    _giftcard(organizer, '5.00')
+    assert early_limit(event) == Decimal('250.00')
+    base, response = add_to_cart(client, event, item)
+    assert landed(response).endswith(f'/checkout/{STEP}/')
+    html = response.content.decode()
+    assert 'payment_giftcard-code' in html
+    assert 'value="giftcard"' in html  # separate redeem form, not a payment radio
+    assert 'name="payment" value="giftcard" required' not in html
+
+
+def test_partial_giftcard_then_bank_transfer(client, organizer, paid_event):
+    event, item = paid_event
+    _enable_giftcards(event)
+    card = _giftcard(organizer, '5.00')
+    base, _ = add_to_cart(client, event, item)
+    with scopes_disabled():
+        from pretix.base.models import CartPosition
+        cp = CartPosition.objects.get(event=event)
+    details = {f'{cp.pk}-attendee_name_parts_0': 'Kim Beispiel', 'email': 'kim@example.org'}
+    response = client.post(onepage_url(base), {'ca_action': 'giftcard', 'payment': 'giftcard',
+                                               'payment_giftcard-code': card.secret, **details}, follow=True)
+    assert landed(response).endswith(f'/checkout/{STEP}/')
+    html = response.content.decode()
+    assert 'Kim Beispiel' in html  # typed details kept
+    assert 'name="payment" value="banktransfer"' in html  # remainder needs a method
+    client.post(onepage_url(base), {**details, 'payment': 'banktransfer'}, follow=True)
+    with scopes_disabled():
+        order = event.orders.get()
+        providers = sorted(p.provider for p in order.payments.all())
+        assert providers == ['banktransfer', 'giftcard']
+        assert order.payments.get(provider='giftcard').amount == 5
+        assert order.payments.get(provider='banktransfer').amount == 15
+
+
+def test_giftcard_covers_everything(client, organizer, paid_event):
+    event, item = paid_event
+    _enable_giftcards(event)
+    card = _giftcard(organizer, '50.00')
+    base, _ = add_to_cart(client, event, item)
+    with scopes_disabled():
+        from pretix.base.models import CartPosition
+        cp = CartPosition.objects.get(event=event)
+    details = {f'{cp.pk}-attendee_name_parts_0': 'Voll Gedeckt', 'email': 'voll@example.org'}
+    response = client.post(onepage_url(base), {'ca_action': 'giftcard', 'payment': 'giftcard',
+                                               'payment_giftcard-code': card.secret, **details}, follow=True)
+    html = response.content.decode()
+    assert 'name="payment" value="banktransfer"' not in html
+    client.post(onepage_url(base), details, follow=True)
+    with scopes_disabled():
+        order = event.orders.get()
+        assert order.status == 'p'
+        assert [p.provider for p in order.payments.all()] == ['giftcard']
+
+
+def test_invalid_giftcard_code_is_reported(client, organizer, paid_event):
+    event, item = paid_event
+    _enable_giftcards(event)
+    _giftcard(organizer, '5.00')
+    base, _ = add_to_cart(client, event, item)
+    response = client.post(onepage_url(base), {'ca_action': 'giftcard', 'payment': 'giftcard',
+                                               'payment_giftcard-code': 'FALSCH'}, follow=True)
+    assert landed(response).endswith(f'/checkout/{STEP}/')
+    assert 'alert-danger' in response.content.decode()
+    with scopes_disabled():
+        assert not event.orders.exists()
+
+
+def test_cash_payment(client, paid_event):
+    event, item = paid_event
+    base, _ = add_to_cart(client, event, item)
+    with scopes_disabled():
+        from pretix.base.models import CartPosition
+        cp = CartPosition.objects.get(event=event)
+    client.post(onepage_url(base), {f'{cp.pk}-attendee_name_parts_0': 'Bar Zahler', 'email': 'bar@example.org',
+                                    'payment': 'manual'}, follow=True)
+    with scopes_disabled():
+        assert event.orders.get().payments.get().provider == 'manual'
+
+
+def test_real_config_address_asked_with_small_invoice_and_giftcards(client, organizer, paid_event):
+    event, item = paid_event
+    event.settings.invoice_address_asked = True
+    event.settings.invoice_address_required = True
+    event.settings.invoice_name_required = True
+    event.settings.invoice_generate = 'paid'
+    event.settings.set('checkout_assistant_guest_experiment', True)
+    event.settings.set('checkout_assistant_german_small_invoice_approved', True)
+    _enable_giftcards(event)
+    _giftcard(organizer, '5.00')
+    base, response = add_to_cart(client, event, item)
+    assert landed(response).endswith(f'/checkout/{STEP}/')
+    html = response.content.decode()
+    assert 'name="street"' not in html
+    with scopes_disabled():
+        from pretix.base.models import CartPosition
+        cp = CartPosition.objects.get(event=event)
+    client.post(onepage_url(base), {f'{cp.pk}-attendee_name_parts_0': 'Klein Betrag', 'email': 'k@example.org',
+                                    'payment': 'banktransfer'}, follow=True)
+    with scopes_disabled():
+        order = event.orders.get()
+        assert order.invoice_address.name == 'Klein Betrag'
+        assert not order.invoice_address.street

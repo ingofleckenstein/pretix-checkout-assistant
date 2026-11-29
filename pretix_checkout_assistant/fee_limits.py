@@ -15,9 +15,9 @@ def early_limit(event):
         for provider in event.get_payment_providers(cached=True).values():
             if not provider.is_enabled:
                 continue
-            # pretix registers this provider as enabled even when the
-            # organizer has no gift cards and it cannot be selected.
-            if isinstance(provider, GiftCardPayment) and not event.organizer.has_gift_cards:
+            # Gift cards are a means of payment, not a fee: pretix offers no
+            # fee settings for them and they never raise the invoice total.
+            if isinstance(provider, GiftCardPayment):
                 continue
             if (type(provider).calculate_fee is not BasePaymentProvider.calculate_fee
                     or provider.multi_use_supported):

@@ -355,3 +355,27 @@ msgstr "Kleinbetragsrechnungen bis 250 € freigeben"
 
 msgid "Invoices up to 250 EUR gross are issued without the recipient address (Section 33 UStDV). Larger orders always require a complete billing address."
 msgstr "Rechnungen bis 250 € brutto werden ohne Anschrift des Empfängers ausgestellt (§ 33 UStDV). Größere Bestellungen brauchen immer eine vollständige Rechnungsanschrift."
+
+msgctxt "onepage"
+msgid "Credit or gift card"
+msgstr "Guthaben oder Gutschein"
+
+msgctxt "onepage"
+msgid "Redeem credit or a gift card"
+msgstr "Guthaben oder Gutschein einlösen"
+
+msgctxt "onepage"
+msgid "Redeem"
+msgstr "Einlösen"
+
+msgctxt "onepage"
+msgid "Remove"
+msgstr "Entfernen"
+
+msgctxt "onepage"
+msgid "Still to pay"
+msgstr "Noch zu zahlen"
+
+msgctxt "onepage"
+msgid "The code could not be redeemed."
+msgstr "Der Code konnte nicht eingelöst werden."

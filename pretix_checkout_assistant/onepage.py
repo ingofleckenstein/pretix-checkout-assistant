@@ -35,6 +35,9 @@ SUPPORTED_STEPS = ('customer', 'membership', 'questions', 'payment', 'confirm')
 # Everything else (cards, SEPA mandates, wallets, gift cards) keeps the
 # standard payment page.
 INLINE_PROVIDERS = ('banktransfer', 'manual')
+# Gift cards (including the SELBSTSEIN Dankeschön-Guthaben) are redeemed on
+# this page through pretix's own gift card provider.
+GIFTCARD_PROVIDER = 'giftcard'
 
 
 class OnePageStep(ConfirmStep):
@@ -124,9 +127,13 @@ class OnePageStep(ConfirmStep):
                 return False
             for entry in providers:
                 provider = entry['provider']
+                if provider.identifier == GIFTCARD_PROVIDER:
+                    continue
                 if (provider.identifier not in INLINE_PROVIDERS or entry['fee']
                         or provider.multi_use_supported):
                     return False
+            if not any(e['provider'].identifier != GIFTCARD_PROVIDER for e in providers):
+                return False
         return True
 
     def is_completed(self, request, warn=False):
@@ -196,16 +203,28 @@ class OnePageStep(ConfirmStep):
             ctx['invoice_form'] = questions.invoice_form
 
         payment = self._step('payment')
+        ctx['providers'] = []
+        ctx['giftcard'] = None
+        ctx['giftcard_payments'] = []
         if payment is not None and payment.is_applicable(request):
-            ctx['providers'] = payment.provider_forms
+            entries = payment.provider_forms
+            ctx['providers'] = [e for e in entries if e['provider'].identifier != GIFTCARD_PROVIDER]
+            ctx['giftcard'] = next((e for e in entries if e['provider'].identifier == GIFTCARD_PROVIDER), None)
+            cart = ctx['cart']
+            applied = [p for p in self.current_selected_payments(cart['raw'], cart['fees'], cart['invoice_address'])
+                       if p.get('multi_use_supported')]
+            ctx['giftcard_payments'] = applied
+            ctx['remaining'] = (payment._total_order_value - sum(p['payment_amount'] for p in applied)
+                                + sum(p['fee'] for p in applied))
             selected = request.POST.get('payment') if request.method == 'POST' else None
+            if selected == GIFTCARD_PROVIDER:
+                selected = None
             if not selected and len(ctx['providers']) == 1:
                 selected = ctx['providers'][0]['provider'].identifier
             if not selected and payment.single_use_payment:
                 selected = payment.single_use_payment['provider']
             ctx['selected_payment'] = selected or ''
-        else:
-            ctx['providers'] = []
+        ctx['needs_payment_choice'] = bool(ctx['providers']) and ctx.get('remaining', 1) > 0
         ctx['standard_url'] = self.get_step_url(request) + '?ca_standard=1'
         ctx['login_next'] = self._login_next()
         return ctx
@@ -243,7 +262,45 @@ class OnePageStep(ConfirmStep):
                 self.cart_session.pop(GUEST_CHOSEN_KEY, None)
                 self.customer_step.post(request)
             return redirect_to_url(self.get_step_url(request))
+        if action in ('giftcard', 'giftcard_remove'):
+            return self._giftcard(request, remove=action == 'giftcard_remove')
         return self._submit(request)
+
+    def _save_details_if_valid(self):
+        """Keep typed details when the visitor redeems a gift card first."""
+        questions = self._step('questions')
+        if questions is None:
+            return
+        self._copy_attendee_name_to_invoice(questions)
+        try:
+            valid = questions.contact_form.is_valid() and all(f.is_valid() for f in questions.forms)
+            if valid and self.event.settings.invoice_name_required and not questions.address_asked:
+                valid = questions.invoice_form.is_valid()
+        except Exception:
+            logger.exception('Could not keep the entered details')
+            return
+        if valid:
+            questions.post(self.request)
+
+    def _giftcard(self, request, remove=False):
+        payment = self._step('payment')
+        if payment is None or not payment.is_applicable(request):
+            return redirect_to_url(self.get_step_url(request))
+        if remove:
+            payment.post(request)
+            return redirect_to_url(self.get_step_url(request))
+        self._save_details_if_valid()
+        response = payment.post(request)
+        if not isinstance(response, HttpResponseRedirect):
+            provider = next((e['provider'] for e in payment.provider_forms
+                             if e['provider'].identifier == GIFTCARD_PROVIDER), None)
+            errors = []
+            if provider is not None:
+                form = provider.payment_form(request)
+                form.is_valid()
+                errors = [str(e) for field_errors in form.errors.values() for e in field_errors]
+            messages.error(request, ' '.join(errors) or pgettext_lazy('onepage', 'The code could not be redeemed.'))
+        return redirect_to_url(self.get_step_url(request))
 
     def _handoff(self):
         self.cart_session[HANDOFF_KEY] = True

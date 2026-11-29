@@ -29,3 +29,11 @@
 .ca-op-standard a{color:var(--ca-muted)}
 .ca-onepage a:focus-visible,.ca-onepage button:focus-visible,.ca-onepage input:focus-visible{outline:3px solid #202020;outline-offset:3px}
 @media(max-width:600px){.ca-op-tiles{grid-template-columns:1fr}.ca-op-summary,.ca-op-account,.ca-op-section,.ca-op-final{padding:16px}.ca-onepage h2{font-size:23px}}
+.ca-op-applied{list-style:none;margin:0 0 12px;padding:0}
+.ca-op-applied li{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 14px;border:2px solid var(--ca-purple);border-radius:10px;background:#faf6fc;margin-bottom:8px}
+.ca-op-applied li span{flex:1 1 auto}
+.ca-op-inline{display:inline;margin:0}
+.ca-op-giftcard-details summary{cursor:pointer;font-weight:600;padding:4px 0}
+.ca-op-giftcard-form{margin-top:12px}
+.ca-op-giftcard-body .form-group{margin-bottom:12px}
+.ca-op-remaining{flex-basis:100%;font-size:16px}

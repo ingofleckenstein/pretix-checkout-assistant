@@ -3,6 +3,7 @@
 {% block title %}{% if cart.total > 0 %}{% trans "Your booking" context "onepage" %}{% else %}{% trans "Your registration" context "onepage" %}{% endif %}{% endblock %}
 {% block content %}
 <link rel="stylesheet" href="{% static 'pretix_checkout_assistant/onepage.css' %}">
+<script src="{% static 'pretix_checkout_assistant/onepage.js' %}" defer></script>
 <div class="ca-onepage">
     <h2>{% if cart.total > 0 %}{% trans "Your booking" context "onepage" %}{% else %}{% trans "Your registration" context "onepage" %}{% endif %}</h2>
 
@@ -62,6 +63,38 @@
     </section>
     {% endif %}
 
+    {% if not needs_login and giftcard %}
+    <section class="ca-op-section ca-op-giftcard" aria-labelledby="ca-op-giftcard-title">
+        <h3 id="ca-op-giftcard-title">{% trans "Credit or gift card" context "onepage" %}</h3>
+        {% if giftcard_payments %}
+            <ul class="ca-op-applied">
+                {% for p in giftcard_payments %}
+                    <li>
+                        <span id="ca-op-applied-{{ forloop.counter }}">{{ p.provider_name }}</span>
+                        <strong>− {{ p.payment_amount|money:request.event.currency }}</strong>
+                        <form method="post" class="ca-op-inline">
+                            {% csrf_token %}
+                            <input type="hidden" name="ca_action" value="giftcard_remove">
+                            <button type="submit" name="remove_payment" value="{{ p.id }}" class="btn btn-link"
+                                    aria-describedby="ca-op-applied-{{ forloop.counter }}">{% trans "Remove" context "onepage" %}</button>
+                        </form>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+        <details class="ca-op-giftcard-details">
+            <summary>{% trans "Redeem credit or a gift card" context "onepage" %}</summary>
+            <form method="post" class="ca-op-giftcard-form" data-ca-copy-from=".ca-op-form">
+                {% csrf_token %}
+                <input type="hidden" name="ca_action" value="giftcard">
+                <input type="hidden" name="payment" value="giftcard">
+                <div class="ca-op-giftcard-body">{{ giftcard.form }}</div>
+                <button type="submit" class="btn btn-default">{% trans "Redeem" context "onepage" %}</button>
+            </form>
+        </details>
+    </section>
+    {% endif %}
+
     {% if not needs_login %}
     <form method="post" class="ca-op-form" data-asynctask
           data-asynctask-headline="{% if cart.total > 0 %}{% trans "Please hang tight, we're finalizing your order!" %}{% else %}{% trans "Please hang tight, we're finalizing your registration!" context "onepage" %}{% endif %}">
@@ -86,7 +119,7 @@
             <div class="ca-op-fields">{% bootstrap_form contact_form layout="checkout" %}</div>
         </section>
 
-        {% if providers %}
+        {% if needs_payment_choice %}
         <section class="ca-op-section" aria-labelledby="ca-op-payment-title">
             <h3 id="ca-op-payment-title">{% trans "Payment method" context "onepage" %}</h3>
             <div class="ca-op-payments" role="radiogroup" aria-labelledby="ca-op-payment-title">
@@ -135,6 +168,7 @@
                 {% if cart.total > 0 %}
                     {% trans "Total" context "onepage" %}: <strong>{{ cart.total|money:request.event.currency }}</strong>
                     {% if not request.event.settings.display_net_prices %}<small>{% trans "incl. taxes" context "onepage" %}</small>{% endif %}
+                    {% if giftcard_payments %}<span class="ca-op-remaining">{% trans "Still to pay" context "onepage" %}: <strong>{{ remaining|money:request.event.currency }}</strong></span>{% endif %}
                 {% else %}
                     <strong>{% trans "Free of charge" context "onepage" %}</strong>
                 {% endif %}
