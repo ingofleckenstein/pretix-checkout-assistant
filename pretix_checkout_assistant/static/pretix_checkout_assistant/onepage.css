@@ -47,3 +47,4 @@
 .ca-onepage .form-group>.label-empty{display:none}
 /* Customer profile selector only when "save as profile" is ticked. */
 .ca-op-fields:not(:has(input[name$="-save"]:checked)) .form-group:has(select[name$="-saved_id"]){display:none}
+.ca-op-deadline-note{display:block;margin:2px 0 4px;padding:8px 10px;border-left:3px solid var(--ca-purple);background:#faf6fc;font-size:14px;line-height:1.5}

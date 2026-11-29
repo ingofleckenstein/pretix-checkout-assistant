@@ -250,6 +250,16 @@ class OnePageStep(ConfirmStep):
                 ctx['display_total'] = base
                 ctx['display_remaining'] = ctx.get('remaining', 0)
         ctx['needs_payment_choice'] = bool(ctx['providers']) and ctx.get('remaining', 1) > 0
+        ctx['transfer_deadline'] = None
+        if any(e['provider'].identifier == 'banktransfer' for e in ctx['providers']):
+            try:
+                from pretix.base.services.payment import compute_payment_deadline
+                ctx['transfer_deadline'] = compute_payment_deadline(
+                    event=self.event, sales_channel=request.sales_channel,
+                    subevents={p.subevent for p in self.positions if p.subevent_id},
+                )
+            except Exception:
+                logger.exception('Could not compute the bank transfer deadline')
         if 'display_total' not in ctx:
             ctx['display_total'] = ctx['cart']['total']
         ctx['standard_url'] = self.get_step_url(request) + '?ca_standard=1'

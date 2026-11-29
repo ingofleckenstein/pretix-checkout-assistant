@@ -130,6 +130,9 @@
                         <span class="ca-op-payment-body" data-ca-total="{{ p.total|money:request.event.currency }}"{% if giftcard_payments %} data-ca-remaining="{{ remaining|add:p.fee|money:request.event.currency }}"{% endif %}>
                             <strong>{{ p.provider.public_name }}{% if show_fees %} – {{ p.total|money:request.event.currency }}{% endif %}</strong>
                             {% if p.fee %}<span class="ca-op-fee">{% blocktrans trimmed with fee=p.fee|money:request.event.currency context "onepage" %}incl. {{ fee }} surcharge{% endblocktrans %}</span>{% endif %}
+                            {% if p.provider.identifier == "banktransfer" and transfer_deadline %}
+                                <span class="ca-op-deadline-note">{% blocktrans trimmed with date=transfer_deadline|date:"l, j. F Y" context "onepage" %}The money must reach our account by <strong>{{ date }}</strong>. If that is too tight, please pay in cash on site.{% endblocktrans %}</span>
+                            {% endif %}
                             {% if p.form %}<span class="ca-op-payment-info">{{ p.form }}</span>{% endif %}
                         </span>
                     </label>

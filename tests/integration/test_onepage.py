@@ -527,3 +527,33 @@ def test_bank_transfer_keeps_normal_term(client, paid_event):
     with scopes_disabled():
         order = event.orders.get()
         assert order.expires < now() + datetime.timedelta(days=20)
+
+
+def test_bank_transfer_deadline_is_shown(client, paid_event):
+    import datetime
+    from django.utils.timezone import now
+    event, item = paid_event
+    event.date_from = now() + datetime.timedelta(days=30)
+    event.save()
+    event.settings.locales = ['de']
+    event.settings.locale = 'de'
+    event.settings.payment_term_days = 14
+    event.settings.set('payment_term_last', 'RELDATE/3/-/date_from/')
+    base, response = add_to_cart(client, event, item)
+    html = response.content.decode()
+    assert 'Das Geld muss bis' in html
+    assert 'ca-op-deadline-note' in html
+
+
+def test_bank_transfer_not_offered_in_last_days(client, paid_event):
+    import datetime
+    from django.utils.timezone import now
+    event, item = paid_event
+    event.date_from = now() + datetime.timedelta(days=2)
+    event.save()
+    event.settings.set('payment_banktransfer__availability_date', 'RELDATE/3/-/date_from/')
+    base, response = add_to_cart(client, event, item)
+    html = response.content.decode()
+    assert landed(response).endswith(f'/checkout/{STEP}/')
+    assert 'value="banktransfer"' not in html
+    assert 'value="manual"' in html
