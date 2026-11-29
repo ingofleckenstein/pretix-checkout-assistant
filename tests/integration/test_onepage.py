@@ -490,3 +490,40 @@ def test_giftcard_plus_cash_surcharge_on_remainder(client, organizer, paid_event
         order = event.orders.get()
         assert order.total == shown['total'], (order.total, shown['total'])
         assert order.payments.get(provider='manual').amount == order.total - 5
+
+
+def test_cash_booking_expires_at_event_start_not_after_14_days(client, paid_event):
+    import datetime
+    from django.utils.timezone import now
+    event, item = paid_event
+    event.date_from = now() + datetime.timedelta(days=120)
+    event.save()
+    event.settings.payment_term_days = 14
+    event.settings.payment_term_expire_automatically = True
+    base, _ = add_to_cart(client, event, item)
+    with scopes_disabled():
+        from pretix.base.models import CartPosition
+        cp = CartPosition.objects.get(event=event)
+    client.post(onepage_url(base), {f'{cp.pk}-attendee_name_parts_0': 'Bar Zahler', 'email': 'bar@example.org',
+                                    'payment': 'manual'}, follow=True)
+    with scopes_disabled():
+        order = event.orders.get()
+        assert order.expires == event.date_from
+
+
+def test_bank_transfer_keeps_normal_term(client, paid_event):
+    import datetime
+    from django.utils.timezone import now
+    event, item = paid_event
+    event.date_from = now() + datetime.timedelta(days=120)
+    event.save()
+    event.settings.payment_term_days = 14
+    base, _ = add_to_cart(client, event, item)
+    with scopes_disabled():
+        from pretix.base.models import CartPosition
+        cp = CartPosition.objects.get(event=event)
+    client.post(onepage_url(base), {f'{cp.pk}-attendee_name_parts_0': 'Ueber Weiser', 'email': 'u@example.org',
+                                    'payment': 'banktransfer'}, follow=True)
+    with scopes_disabled():
+        order = event.orders.get()
+        assert order.expires < now() + datetime.timedelta(days=20)

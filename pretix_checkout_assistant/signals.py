@@ -196,3 +196,28 @@ def checkout_head(sender, request, **kwargs):
     return format_html('<script defer data-checkout-assistant="{}" src="{}"></script>',
                        "addressless" if eligible and getattr(step, '_checkout_assistant_addressless', False)
                        else "submit" if eligible else "prefill", script_url)
+
+
+CASH_PROVIDERS = ('manual',)
+
+
+@receiver(order_placed, dispatch_uid="checkout_assistant_cash_expiry")
+def cash_order_expiry(sender, order, **kwargs):
+    """Cash on site is paid at the event: never let such a booking expire earlier.
+
+    pretix applies one payment term to all methods (e.g. 14 days). For a date
+    months ahead, a cash booking would expire long before anyone can pay.
+    Bank transfer and other methods keep their normal term.
+    """
+    try:
+        if order.status != order.STATUS_PENDING:
+            return
+        if not order.payments.filter(provider__in=CASH_PROVIDERS, state='created').exists():
+            return
+        starts = [p.subevent.date_from for p in order.positions.select_related('subevent') if p.subevent_id]
+        start = min(starts) if starts else sender.date_from
+        if start and (not order.expires or order.expires < start):
+            order.expires = start
+            order.save(update_fields=['expires'])
+    except Exception:
+        logger.exception('Could not extend the payment term of a cash booking')
