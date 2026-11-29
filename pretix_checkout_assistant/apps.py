@@ -9,7 +9,7 @@ class CheckoutAssistantApp(AppConfig):
     class PretixPluginMeta:
         name = _("Selbstsein Booking Assistant")
         author = "Spotstone UG"
-        version = "0.1.2.dev0"
+        version = "0.1.3.dev0"
         visible = True
         category = "FEATURE"
         description = _("Clear ticket selection and a direct checkout with a Selbstsein account or as a guest.")

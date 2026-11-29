@@ -38,3 +38,12 @@
 .ca-op-giftcard-body .form-group{margin-bottom:12px}
 .ca-op-remaining{flex-basis:100%;font-size:16px}
 .ca-op-fee{color:var(--ca-muted);font-size:14px}
+/* pretix renders checkout forms as a two-column grid that needs .form-horizontal.
+   On this single-column page every field stacks: label above input, at any width. */
+.ca-onepage .form-group{margin-left:0;margin-right:0}
+.ca-onepage .form-group::after,.ca-op-fields::after,.ca-op-section::after{content:'';display:table;clear:both}
+.ca-onepage .form-group>[class*=col-]{float:none;width:auto;padding-left:0;padding-right:0}
+.ca-onepage .form-group>.control-label{text-align:left;padding-top:0;margin-bottom:6px;display:block}
+.ca-onepage .form-group>.label-empty{display:none}
+/* Customer profile selector only when "save as profile" is ticked. */
+.ca-op-fields:not(:has(input[name$="-save"]:checked)) .form-group:has(select[name$="-saved_id"]){display:none}
