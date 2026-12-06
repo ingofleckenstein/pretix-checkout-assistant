@@ -4,6 +4,7 @@
     const DE = {
         choose: 'Wie möchtest du teilnehmen?', single: 'Einmal teilnehmen', pass: 'Mehrfachkarte kaufen',
         solidarity: 'Wähle deinen Beitrag', groups: 'Wähle deine Teilnahmegruppe', free: 'Deine Teilnahme',
+        groupPrompt: 'Wähle die passende Gruppe pro Ticket.', from: 'ab',
         summary: 'Deine Auswahl', subtotal: 'Ticketbetrag', net: 'netto', final: 'Den Endpreis siehst du vor dem Abschicken noch einmal.', referral: 'Empfehlungscode eingeben',
         next: 'Weiter zur Kasse', register: 'Kostenlos anmelden', cart: 'Zum Warenkorb hinzufügen',
         additional: 'Zusätzliche Tickets hinzufügen', decrease: 'Menge reduzieren', increase: 'Menge erhöhen', quantity: 'Anzahl',
@@ -17,6 +18,7 @@
     const EN = {
         choose: 'How would you like to join?', single: 'Attend once', pass: 'Buy a multi-entry pass',
         solidarity: 'Choose your contribution', groups: 'Choose your participation group', free: 'Your participation',
+        groupPrompt: 'Choose the appropriate group for each ticket.', from: 'from',
         summary: 'Your selection', subtotal: 'Ticket subtotal', net: 'excluding tax', final: 'You will see the final price again before you submit.', referral: 'Enter a referral code',
         next: 'Continue to checkout', register: 'Register for free', cart: 'Add to cart',
         additional: 'Add additional tickets', decrease: 'Reduce quantity', increase: 'Increase quantity', quantity: 'Quantity',
@@ -71,13 +73,27 @@
             const min = Number(input.getAttribute('min') || 0);
             const max = input.hasAttribute('max') ? Number(input.getAttribute('max')) : Infinity;
             if (min > 1 || max < 1 || Number(input.getAttribute('step') || 1)>1) return;
-            fields.push({option, input, row, title: title.textContent.trim(), cents,
+            const product = row.parentElement.closest('.item-with-variations');
+            fields.push({option, input, row, product, title: title.textContent.trim(), cents,
                 description: row.querySelector('.product-description > div, .variation-description'),
                 disabled: input.disabled, max});
         }
         if (new Set(fields.map(f => f.input)).size !== fields.length) return;
         if (config.mode === 'free' && (fields.length !== 1 || fields[0].cents !== 0)) return;
         if (config.mode === 'groups' && config.default) return;
+        const tickets = fields.filter(f => (f.option.kind || 'ticket') === 'ticket');
+        const tiers = new Map();
+        for (const ticket of tickets) {
+            if (!tiers.has(ticket.product)) tiers.set(ticket.product, []);
+            tiers.get(ticket.product).push(ticket);
+        }
+        const grouped = config.mode === 'solidarity' && !fields.some(f => f.option.kind === 'pass') &&
+            tiers.size > 1 && tickets.length > tiers.size &&
+            [...tiers.keys()].every(product => product?.querySelector('h4')?.textContent.trim());
+        if (grouped) {
+            tickets.forEach(f => { f.tierTitle = f.product.querySelector('h4').textContent.trim(); });
+        }
+        const ticketLabel = f => f.tierTitle ? f.tierTitle + ' · ' + f.title : f.title;
         const quantity = f => f.input.type === 'number' ? Number(f.input.value || 0) : Number(f.input.checked);
         // Existing native quantities always win over defaults; mixed baskets open advanced mode.
         const initial = fields.filter(f => quantity(f) > 0);
@@ -133,7 +149,8 @@
         buttonWrapper.classList.add('ca-primary');
         // Keep the original submit button: Pretix async flow and funnel hooks stay intact.
         summary.append(buttonWrapper);
-        shell.append(disclaimer, notes, advanced, fallback);
+        shell.append(disclaimer, notes, advanced);
+        if (!grouped) shell.append(fallback);
         let busy = false;
         const status = el('p', 'ca-status'); status.setAttribute('role', 'status'); summary.append(status);
         let plain = false;
@@ -146,7 +163,29 @@
         function drawCards() {
             cards.replaceChildren(); notes.replaceChildren();
             legend.textContent = kind === 'pass' ? t.pass : config.mode === 'free' ? t.free : config.mode === 'groups' ? t.groups : t.solidarity;
-            fields.filter(f => (f.option.kind || 'ticket') === kind).forEach(field => {
+            const visible = fields.filter(f => (f.option.kind || 'ticket') === kind);
+            const groupedTickets = grouped && kind === 'ticket';
+            const tierCards = new Map();
+            const descriptions = new Set();
+            if (groupedTickets) {
+                for (const [product, variants] of tiers) {
+                    const tier = el('details', 'ca-tier');
+                    tier.open = variants.some(f => quantity(f) > 0);
+                    const heading = el('summary', 'ca-tier-heading');
+                    const lowest = Math.min(...variants.map(f => f.cents));
+                    const prefix = variants.some(f => f.cents !== lowest) ? t.from + ' ' : '';
+                    heading.append(el('strong', 'ca-card-title', variants[0].tierTitle),
+                        el('span', 'ca-price', prefix + money(lowest)));
+                    const description = product.getAttribute('aria-describedby');
+                    const list = el('div', 'ca-options');
+                    tier.append(heading);
+                    if (appendDescription(description, tier)) descriptions.add(description);
+                    tier.append(el('p', 'ca-tier-prompt', t.groupPrompt), list);
+                    cards.append(tier);
+                    tierCards.set(product, list);
+                }
+            }
+            visible.forEach(field => {
                 const wrap = el('div', 'ca-option');
                 const card = el('button', 'ca-card'); card.type = 'button'; card.disabled = field.disabled;
                 const radio = card;
@@ -161,7 +200,9 @@
                 const cardTitle=el('strong', 'ca-card-title', field.title);
                 cardTitle.id='ca-title-'+field.option.key;
                 const cardPrice=el('span','ca-price',money(field.cents));cardPrice.id='ca-price-'+field.option.key;
-                radio.setAttribute('aria-labelledby',cardTitle.id+' '+cardPrice.id);
+                const accessibleLabel = groupedTickets ? ticketLabel(field) + ' – ' + money(field.cents) : '';
+                if (groupedTickets) radio.setAttribute('aria-label', accessibleLabel);
+                else radio.setAttribute('aria-labelledby', cardTitle.id + ' ' + cardPrice.id);
                 body.append(cardTitle, cardPrice);
                 const tax=field.row.querySelector('.price small')?.textContent.trim();
                 if (tax) body.append(el('span','ca-tax',tax));
@@ -176,10 +217,12 @@
                     desc.id='ca-description-'+field.option.key;
                     if (field.option.role === 'regular') {
                         const details = el('details', 'ca-description');
-                        details.append(el('summary', '', field.title + ' – ' + t.help), desc); notes.append(details);
+                        details.append(el('summary', '', ticketLabel(field) + ' – ' + t.help), desc);
+                        (groupedTickets ? wrap : notes).append(details);
                     } else if (field.option.details_safe && short) {
                         const details = el('details', 'ca-description');
-                        details.append(el('summary', '', field.title + ' – ' + t.help), desc); notes.append(details);
+                        details.append(el('summary', '', ticketLabel(field) + ' – ' + t.help), desc);
+                        (groupedTickets ? wrap : notes).append(details);
                     } else {body.append(desc);describedBy.push(desc.id);}
                 }
                 const notice = field.option.notice?.[lang];
@@ -187,43 +230,55 @@
                 if (describedBy.length) radio.setAttribute('aria-describedby',describedBy.join(' '));
                 if (field.disabled) body.append(el('span', 'ca-notice', t.unavailable));
                 card.addEventListener('click', () => {
-                    field.expanded = false;
+                    field.expanded = groupedTickets;
                     setQuantity(field, quantity(field) ? 0 : 1);
                     error.hidden = true; update();
                 });
-                card.append(marker, body); wrap.append(card);
+                card.append(marker, body); wrap.prepend(card);
                 const additional = el('button', 'ca-additional', t.additional); additional.type = 'button';
                 const counter = el('div', 'ca-counter');
-                counter.setAttribute('role', 'group'); counter.setAttribute('aria-label', t.quantity + ' – ' + field.title);
-                const minus = el('button', '', '−'); minus.type = 'button'; minus.setAttribute('aria-label', t.decrease + ' – ' + field.title);
+                counter.setAttribute('role', 'group'); counter.setAttribute('aria-label', t.quantity + ' – ' + ticketLabel(field));
+                const minus = el('button', '', '−'); minus.type = 'button'; minus.setAttribute('aria-label', t.decrease + ' – ' + ticketLabel(field));
                 const count = el('output', 'ca-count'); count.setAttribute('aria-live', 'polite');
-                const plus = el('button', '', '+'); plus.type = 'button'; plus.setAttribute('aria-label', t.increase + ' – ' + field.title);
-                field.expanded = quantity(field) > 1;
+                const plus = el('button', '', '+'); plus.type = 'button'; plus.setAttribute('aria-label', t.increase + ' – ' + ticketLabel(field));
+                field.expanded = groupedTickets || quantity(field) > 1;
                 function changeBy(delta) {
                     setQuantity(field, Math.max(0, Math.min(field.max, quantity(field) + delta))); update();
                 }
                 additional.addEventListener('click', () => {field.expanded = true; changeBy(1); minus.focus();});
-                minus.addEventListener('click', () => changeBy(-1)); plus.addEventListener('click', () => changeBy(1));
-                counter.append(minus, count, plus); wrap.append(additional, counter); cards.append(wrap);
+                minus.addEventListener('click', () => {
+                    if (groupedTickets && quantity(field) === 1) card.focus();
+                    changeBy(-1);
+                });
+                plus.addEventListener('click', () => changeBy(1));
+                counter.append(minus, count, plus); wrap.append(additional, counter);
+                (tierCards.get(field.product) || cards).append(wrap);
                 Object.assign(field, {card, additional, counter, count, minus, plus});
             });
             // Parent-product and category descriptions may contain mandatory conditions.
-            const descriptions = new Set();
-            fields.filter(f => (f.option.kind || 'ticket') === kind).forEach(f => {
-                for (const node of [f.row.closest('.item-with-variations'), f.row.closest('.item-category')]) {
+            visible.forEach(f => {
+                for (const node of [f.product, f.row.closest('.item-category')]) {
                     const reference = node?.getAttribute('aria-describedby');
-                    if (reference) descriptions.add(reference);
+                    if (reference && !descriptions.has(reference)) {
+                        appendDescription(reference, notes);
+                        descriptions.add(reference);
+                    }
                 }
             });
-            descriptions.forEach(id => {
-                const original = document.getElementById(id);
-                if (original) {const copy = original.cloneNode(true);[copy, ...copy.querySelectorAll('[id]')].forEach(n => n.removeAttribute('id'));copy.className='ca-category-note';notes.append(copy);}
-            });
+        }
+        function appendDescription(id, container) {
+            const original = id && document.getElementById(id);
+            if (!original) return false;
+            const copy = original.cloneNode(true);
+            [copy, ...copy.querySelectorAll('[id]')].forEach(n => n.removeAttribute('id'));
+            copy.className = 'ca-category-note';
+            container.append(copy);
+            return true;
         }
         function update() {
             const active = fields.filter(f => quantity(f) > 0);
             const cents = active.reduce((sum, f) => sum + f.cents * quantity(f), 0);
-            summaryItems.replaceChildren(...active.map(f => el('li', '', quantity(f) + ' × ' + f.title)));
+            summaryItems.replaceChildren(...active.map(f => el('li', '', quantity(f) + ' × ' + ticketLabel(f))));
             total.textContent = active.length ? t.subtotal + (config.net_prices?' ('+t.net+')':'') + ': ' + money(cents) : t.select;
             button.textContent = !config.direct_checkout ? t.cart : active.length && cents === 0 ? t.register : t.next;
             const valid = active.length > 0 && active.every(f => !f.input.disabled && f.input.checkValidity());
@@ -243,6 +298,10 @@
             if (plain) return;
             selectionFieldset.hidden = advanced.open;
             kindFieldset.hidden = advanced.open;
+            if (grouped) {
+                if (advanced.open) advanced.after(summary);
+                else advanced.before(summary, disclaimer, notes);
+            }
             update();
         });
         fields.forEach(f => {f.input.addEventListener('change', update);f.input.addEventListener('input',update);});
@@ -269,10 +328,18 @@
             if (plain) return;
             if (busy) { event.preventDefault(); event.stopImmediatePropagation(); return; }
             const active = fields.filter(f => quantity(f) > 0);
-            if (!active.length || active.some(f => f.input.disabled || !f.input.checkValidity())) {
+            const invalid = active.find(f => f.input.disabled || !f.input.checkValidity());
+            if (!active.length || invalid) {
                 event.preventDefault(); event.stopImmediatePropagation();
                 error.textContent = t.select; error.hidden = false;
-                (advanced.open ? advanced.querySelector('input:not(:disabled)') : cards.querySelector('button.ca-card:not(:disabled)'))?.focus();
+                const card = (invalid?.card?.matches(':not(:disabled)') ? invalid.card : null)
+                    || cards.querySelector('button.ca-card:not(:disabled)');
+                if (advanced.open) advanced.querySelector('input:not(:disabled)')?.focus();
+                else {
+                    const tier = card?.closest('.ca-tier');
+                    if (tier && !tier.open) tier.querySelector('summary').focus();
+                    else card?.focus();
+                }
                 return;
             }
             busy = true; button.setAttribute('aria-disabled', 'true'); form.setAttribute('aria-busy', 'true');

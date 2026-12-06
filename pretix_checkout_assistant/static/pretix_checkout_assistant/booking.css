@@ -29,6 +29,13 @@
 .ca-counter button {min-width:44px;min-height:44px;border:1px solid var(--ca-border);border-radius:6px;background:#fff;color:var(--ca-ink);font-size:22px;}
 .ca-count {min-width:28px;text-align:center;font-size:17px;}
 .ca-options {display:grid;gap:12px;}
+.ca-tier {border:1px solid var(--ca-border);border-radius:10px;padding:0 16px;}
+.ca-booking .ca-tier-heading {padding:14px 0;}
+.ca-tier-heading .ca-price {float:right;margin-left:12px;}
+.ca-tier[open] .ca-tier-heading {border-bottom:1px solid var(--ca-border);}
+.ca-tier > .ca-category-note {padding:12px 0 0;}
+.ca-tier-prompt {margin:12px 0 8px;}
+.ca-tier > .ca-options {padding-bottom:14px;}
 .ca-card:has(input:checked),.ca-kind-card:has(input:checked) {border:2px solid var(--ca-purple);padding:15px;background:#faf6fc;}
 .ca-card:focus-within,.ca-kind-card:focus-within,.ca-booking summary:focus-visible {outline:3px solid #402057;outline-offset:3px;}
 .ca-card:has(input:disabled) {background:#f4f3f5;cursor:not-allowed;}
@@ -56,6 +63,7 @@
 .ca-total {font-size:21px;font-weight:600;margin:14px 0 6px;}
 .ca-price-note {font-size:14px;line-height:1.45;}
 .ca-booking-notes {font-size:13px;margin-top:16px;}
+.ca-booking-notes:empty {display:none;}
 .ca-booking-notes .ca-category-note {font-size:13px;}
 .ca-primary {padding:0!important;margin:18px 0 0;}
 .ca-primary .row {margin:0;}
